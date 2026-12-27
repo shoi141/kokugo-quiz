@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>詩・短歌・俳句クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#fdf2f8;}
+.rika-root{min-height:100vh;background:#fdf2f8;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#831843;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BANK_DATA = [
+  ["「菜の花」はどの季節の季語？", "春", ["夏", "秋", "冬"], "「菜の花」は春の季語。"],
+  ["「蛙（かわず）」はどの季節の季語？", "春", ["夏", "秋", "冬"], "「蛙（かわず）」は春の季語。"],
+  ["「うぐいす」はどの季節の季語？", "春", ["夏", "秋", "冬"], "「うぐいす」は春の季語。"],
+  ["「桜」はどの季節の季語？", "春", ["夏", "秋", "冬"], "「桜」は春の季語。"],
+  ["「雪解け」はどの季節の季語？", "春", ["夏", "秋", "冬"], "雪がとけるのは春。「雪」だけなら冬の季語。"],
+  ["「蛍」はどの季節の季語？", "夏", ["春", "秋", "冬"], "「蛍」は夏の季語。"],
+  ["「五月雨（さみだれ）」はどの季節の季語？", "夏", ["春", "秋", "冬"], "旧暦の五月に降る長雨＝梅雨のこと。だから夏。"],
+  ["「蝉」はどの季節の季語？", "夏", ["春", "秋", "冬"], "「蝉」は夏の季語。"],
+  ["「若葉」はどの季節の季語？", "夏", ["春", "秋", "冬"], "「若葉」は夏の季語。"],
+  ["「朝顔」はどの季節の季語？", "秋", ["春", "夏", "冬"], "俳句では朝顔は秋の季語。まちがえやすいので注意。"],
+  ["「天の川」はどの季節の季語？", "秋", ["春", "夏", "冬"], "旧暦では七月・八月は秋。天の川がよく見える七夕のころも秋になる。"],
+  ["「名月」はどの季節の季語？", "秋", ["春", "夏", "冬"], "「名月」は秋の季語。"],
+  ["「赤とんぼ」はどの季節の季語？", "秋", ["春", "夏", "冬"], "「赤とんぼ」は秋の季語。"],
+  ["「七夕」はどの季節の季語？", "秋", ["春", "夏", "冬"], "旧暦の七月七日は秋。俳句では秋の季語。"],
+  ["「すすき」はどの季節の季語？", "秋", ["春", "夏", "冬"], "「すすき」は秋の季語。"],
+  ["「柿」はどの季節の季語？", "秋", ["春", "夏", "冬"], "「柿」は秋の季語。"],
+  ["「木枯らし」はどの季節の季語？", "冬", ["春", "夏", "秋"], "「木枯らし」は冬の季語。"],
+  ["「大根」はどの季節の季語？", "冬", ["春", "夏", "秋"], "「大根」は冬の季語。"],
+  ["「こたつ」はどの季節の季語？", "冬", ["春", "夏", "秋"], "「こたつ」は冬の季語。"],
+  ["「小春日和」はどの季節の季語？", "冬", ["春", "夏", "秋"], "冬の初めの、春のようにあたたかい日のこと。春の季語ではない。"],
+  ["「古池や蛙飛びこむ水の音」の季語と季節は？", "蛙・春", ["古池・冬", "水・夏", "蛙・夏"], "蛙（かわず）は春の季語。"],
+  ["「古池や蛙飛びこむ水の音」の作者は？", "松尾芭蕉", ["与謝蕪村", "小林一茶", "正岡子規"], "江戸時代前期の俳人。『おくのほそ道』の作者。"],
+  ["「閑さや岩にしみ入る蝉の声」の季語と季節は？", "蝉・夏", ["岩・冬", "閑さ・秋", "蝉・秋"], "松尾芭蕉が『おくのほそ道』の旅でよんだ句。"],
+  ["「五月雨をあつめて早し最上川」の季語と季節は？", "五月雨・夏", ["五月雨・春", "最上川・秋", "早し・冬"], "五月雨は梅雨の雨。旧暦五月は夏。"],
+  ["「菜の花や月は東に日は西に」の作者は？", "与謝蕪村", ["松尾芭蕉", "小林一茶", "正岡子規"], "江戸時代中期の俳人で、画家でもある。絵のような句が多い。"],
+  ["「菜の花や月は東に日は西に」は何句切れ？", "初句切れ", ["二句切れ", "三句切れ", "句切れなし"], "切れ字「や」がある最初の句で切れる。"],
+  ["「春の海終日のたりのたりかな」の「のたりのたり」が表しているのは？", "波がゆったりと動くようす", ["風が強くふくようす", "船が急いで進むようす", "雨がはげしく降るようす"], "与謝蕪村の句。のどかな春の海のようす。"],
+  ["「雀の子そこのけそこのけお馬が通る」の作者は？", "小林一茶", ["松尾芭蕉", "与謝蕪村", "正岡子規"], "小さな生き物へのやさしいまなざしの句が多い。"],
+  ["「雀の子そこのけそこのけお馬が通る」の季語と季節は？", "雀の子・春", ["お馬・夏", "雀の子・秋", "そこのけ・冬"], "春に生まれたばかりの雀の子。"],
+  ["「名月をとってくれろと泣く子かな」の季語と季節は？", "名月・秋", ["名月・冬", "子・春", "泣く・夏"], "名月は中秋の名月。小林一茶の句。"],
+  ["「柿くへば鐘が鳴るなり法隆寺」の作者は？", "正岡子規", ["松尾芭蕉", "与謝蕪村", "小林一茶"], "明治時代に俳句を新しくした人物。"],
+  ["「柿くへば鐘が鳴るなり法隆寺」は何句切れ？", "二句切れ", ["初句切れ", "三句切れ", "句切れなし"], "「鳴るなり」で意味が切れる。"],
+  ["「いくたびも雪の深さを尋ねけり」の季語と季節は？", "雪・冬", ["深さ・秋", "雪・春", "尋ね・夏"], "病気でねている正岡子規が、外の雪の深さを何度もたずねた句。"],
+  ["「や」「かな」「けり」のように、句の切れ目で感動を表す言葉を何という？", "切れ字", ["季語", "枕詞", "字余り"], "切れ字のあるところで意味が切れ、感動の中心になる。"],
+  ["次のうち切れ字はどれ？", "かな", ["から", "ので", "まで"], "代表的な切れ字は「や・かな・けり」。"],
+  ["俳句の音の数は？", "五・七・五の十七音", ["五・七・五・七・七の三十一音", "七・五・七の十九音", "決まっていない"], "季語を入れるのがきまり。"],
+  ["短歌の音の数は？", "五・七・五・七・七の三十一音", ["五・七・五の十七音", "七・七・七の二十一音", "決まっていない"], "季語は入れなくてもよい。"],
+  ["決まった音数より多くなることを何という？", "字余り", ["字足らず", "句切れ", "切れ字"], "少なくなるのは字足らず。"],
+  ["五・七・五の音数にとらわれずによむ俳句を何という？", "自由律俳句", ["定型俳句", "川柳", "短歌"], "季語のない俳句は無季俳句という。"],
+  ["短歌の、はじめの五・七・五の部分を何という？", "上の句", ["下の句", "結句", "初句"], "あとの七・七は下の句。"],
+  ["特定の言葉の前に置いて、調子を整える五音の言葉を何という？", "枕詞", ["切れ字", "季語", "掛詞"], "例：ひさかたの→光、たらちねの→母。"],
+  ["枕詞「ひさかたの」がかかる言葉は？", "光", ["母", "山", "神"], "ひさかたの→光・天・空・月など。"],
+  ["枕詞「たらちねの」がかかる言葉は？", "母", ["光", "山", "神"], "たらちねの→母・親。"],
+  ["枕詞「あしひきの」がかかる言葉は？", "山", ["母", "光", "神"], "あしひきの→山・峰。"],
+  ["枕詞「ちはやぶる」がかかる言葉は？", "神", ["母", "山", "光"], "ちはやぶる→神。"],
+  ["「ひさかたの光のどけき春の日にしづ心なく花の散るらむ」の季節は？", "春", ["夏", "秋", "冬"], "『百人一首』の紀友則の歌。「花」は桜。"],
+  ["現代の話し言葉で書かれ、音数などのきまりがない詩を何という？", "口語自由詩", ["文語定型詩", "文語自由詩", "口語定型詩"], "今の教科書の詩の多くは口語自由詩。"],
+  ["詩の中で、一行あけて区切られたまとまりを何という？", "連", ["段落", "句", "節"], "第一連、第二連のように数える。"],
+  ["「雪のように白いはだ」の表現技法は？", "直喩", ["隠喩", "擬人法", "倒置法"], "「〜のように」を使ってたとえている。"],
+  ["「君はぼくの太陽だ」の表現技法は？", "隠喩", ["直喩", "擬人法", "体言止め"], "「ように」を使わずにたとえる＝隠喩（暗喩）。"],
+  ["「花がわらっている」の表現技法は？", "擬人法", ["直喩", "反復法", "対句"], "人でないものを人のように表している。"],
+  ["「風がやさしくささやく」の表現技法は？", "擬人法", ["隠喩", "倒置法", "体言止め"], "風を人のように「ささやく」と表している。"],
+  ["「行こう、あの海へ。」の表現技法は？", "倒置法", ["体言止め", "反復法", "対句"], "ふつうは「あの海へ行こう」。順序を入れかえて強調している。"],
+  ["「夜空に光る一番星。」の表現技法は？", "体言止め", ["倒置法", "直喩", "擬人法"], "文末を名詞（体言）で止めている。"],
+  ["「ふるさと、ふるさと、遠いふるさと」の表現技法は？", "反復法", ["対句", "倒置法", "隠喩"], "同じ言葉をくり返して、気持ちを強めている。"],
+  ["「山は高く、海は深い」の表現技法は？", "対句", ["反復法", "直喩", "体言止め"], "同じ組み立ての言葉をならべている。"],
+  ["「まるで宝石のような星」の表現技法は？", "直喩", ["隠喩", "擬人法", "対句"], "「まるで〜ような」は直喩の目印。"],
+  ["「ああ、春の風よ」の表現技法は？", "呼びかけ", ["倒置法", "体言止め", "対句"], "人でないものにも、人に話しかけるように呼びかけている。"],
+  ["「雨がザーザー降る」の「ザーザー」のような言葉を何という？", "擬声語（擬音語）", ["擬態語", "枕詞", "切れ字"], "実際の音や声をまねた言葉。"],
+  ["「星がきらきら光る」の「きらきら」のような言葉を何という？", "擬態語", ["擬声語（擬音語）", "枕詞", "切れ字"], "音ではなく、ようすを表した言葉。"],
+  ["体言止めの主な効果は？", "印象を強め、余韻を残す", ["文を長くする", "意味をあいまいにする", "音数をそろえる"], "名詞で終わることで、読み手に想像の余地を残す。"],
+  ["倒置法の主な効果は？", "言いたいことを強調する", ["文をていねいにする", "季節を表す", "たとえをわかりやすくする"], "後ろに回した言葉が強く印象に残る。"],
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "inbun_best";
+const QUIZ_KEY = "rv_inbun";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#db2777,#831843)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp]){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(10);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("inbun_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_inbun")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("inbun_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_inbun")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(BANK).slice(0,totalQ);
+    setProblems(raw.map(buildProblem));
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_inbun")||'[]');const id=problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_inbun",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_inbun")||'[]');const id=problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_inbun",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_inbun")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#fdf2f8"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#831843"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#fce7f3",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#831843",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #831843"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#fdf2f8"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/kokugo-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 国語トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🌸</div>
+        <h1 className="setup-title" style={{color:"#831843"}}>詩・短歌・俳句クイズ</h1>
+        <p className="setup-sub">季語・切れ字・句切れ・枕詞・表現技法をマスターしよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#fce7f3":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#be185d":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#fce7f3",border:"1.5px solid #db2777",color:"#831843"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #db2777":"2px solid #dee2e6",background:totalQ===n?"#db2777":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #831843":"none"}} onClick={()=>setTotalQ(n)}>{n}問</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #831843"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#fdf2f8"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#831843"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#db2777"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#fce7f3"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #831843"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#db2777)",color:"#fff",boxShadow:"0 4px 0 #831843",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#831843"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#db2777"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#db2777",width:`${progress}%`}}/></div>
+      <div className="problem-card" style={{borderTop:`5px solid #db2777`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #831843"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
