@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>語句クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#fffbeb;}
+.rika-root{min-height:100vh;background:#fffbeb;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#78350f;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BANK_DATA = [
+  ["「矛盾」の意味は？", "つじつまが合わないこと", ["よけいな付け足し", "必要のない心配", "最後の大事な仕上げ"], "どんな盾もつき通す矛と、どんな矛も防ぐ盾を売った商人の話から。"],
+  ["「蛇足」の意味は？", "よけいな付け足し", ["つじつまが合わないこと", "大切な仕上げ", "必要のない心配"], "蛇の絵に足をかきたして負けた話から。"],
+  ["「五十歩百歩」の意味は？", "少しのちがいはあっても、本質は変わらない", ["わずかな差で勝つこと", "努力を重ねて前に進むこと", "大きなちがいがあること"], "戦場で五十歩にげた者が百歩にげた者を笑った話から。"],
+  ["「漁夫の利」の意味は？", "二者が争っている間に、第三者が利益を得ること", ["こつこつ働いて得た利益", "仲の悪い者が協力すること", "ずるい方法でもうけること"], "シギとハマグリが争う間に、漁師が両方をとった話から。"],
+  ["「推敲」の意味は？", "文章を何度も練り直すこと", ["意見を強くおし通すこと", "話の内容を推測すること", "本をたくさん読むこと"], "「推す」か「敲く」かで迷った詩人の話から。"],
+  ["「杞憂」の意味は？", "必要のない心配", ["深い悲しみ", "大きな喜び", "うたがいの気持ち"], "天が落ちてこないかと心配した杞の国の人の話から。"],
+  ["「呉越同舟」の意味は？", "仲の悪い者どうしが同じ場所にいたり、協力したりすること", ["仲のよい友だちと旅をすること", "敵を一人もいなくすること", "みんなで力を合わせて船をこぐこと"], "敵どうしの呉と越の人が同じ舟に乗り合わせた話から。"],
+  ["「他山の石」の意味は？", "他人のよくない言動も、自分をみがく助けになる", ["他人の家の物をほしがること", "関係のないことに口を出すこと", "遠くのものほどよく見えること"], "よその山の石でも、自分の玉をみがくのに役立つ。目上の人の手本という意味ではない。"],
+  ["「人間万事塞翁が馬」の意味は？", "人生の幸・不幸は予測できない", ["馬は人間の大切な友である", "努力すれば必ず成功する", "年寄りの言うことは正しい"], "馬がにげた不運が、のちに幸運に変わった老人の話から。"],
+  ["「蛍雪の功」の意味は？", "苦労して勉学にはげんだ成果", ["夏と冬の美しい景色", "季節の変わり目", "思いがけない幸運"], "蛍の光や雪明かりで本を読んで勉強した話から。"],
+  ["「株を守る（守株）」の意味は？", "古いやり方にこだわって進歩がないこと", ["財産を大切に守ること", "木を植えて森を育てること", "約束をかたく守ること"], "切り株にぶつかったウサギをもう一度待ち続けた農夫の話から。"],
+  ["「断腸の思い」の意味は？", "はらわたがちぎれるほどつらい思い", ["思い切って決断すること", "おなかが痛いこと", "腹を立てること"], "子ザルを連れ去られた母ザルの話から。"],
+  ["「登竜門」の意味は？", "成功するために通りぬけなければならない関門", ["竜が住む門", "いちばん高い山", "競争に負けること"], "急流の竜門を登りきったコイは竜になるという言い伝えから。"],
+  ["「圧巻」の意味は？", "全体の中で最もすぐれた部分", ["力でおさえつけること", "本を何冊も重ねること", "息苦しいこと"], "最もすぐれた答案を、他の答案の上に置いた話から。"],
+  ["「白眉」の意味は？", "多くの中で最もすぐれた人や物", ["年をとった人", "顔色の悪い人", "まだ若い人"], "まゆに白い毛があった兄弟が最もすぐれていた話から。"],
+  ["「朝三暮四」の意味は？", "目先のちがいにとらわれて、結果が同じことに気づかない", ["朝も夜も休まず働くこと", "毎日のくらしが規則正しいこと", "言うことがころころ変わること"], "えさのトチの実を「朝三つ夜四つ」と言われ怒ったサルが、「朝四つ夜三つ」で喜んだ話から。"],
+  ["「虎の威を借る狐」の意味は？", "強い者の力をたよって、いばること", ["弱い者を助けること", "かしこい者がだまされること", "強い者どうしが争うこと"], "虎の前を歩き、動物たちが逃げるのを自分の力と見せた狐の話から。"],
+  ["「覆水盆に返らず」の意味は？", "一度してしまったことは取り返しがつかない", ["こぼれた水はふけばよい", "あわてると失敗する", "よいことは長く続かない"], "こぼれた水はお盆にもどらないことから。"],
+  ["「出藍の誉れ」の意味は？", "弟子が先生よりもすぐれること", ["青色がいちばん美しいこと", "先生をうやまうこと", "親の名を高めること"], "藍草からとった青色は、もとの藍よりも青いことから。"],
+  ["「画竜点睛を欠く」の意味は？", "最後の大事な仕上げが足りない", ["絵がとても上手である", "全体がよくまとまっている", "竜の絵をかくのがむずかしい"], "竜の絵にひとみをかき入れたら天に昇ったという話から。"],
+  ["「完璧」の意味は？", "欠点がまったくないこと", ["かべがかたいこと", "すべて終わったこと", "とても大きいこと"], "宝の玉（璧）を無事に持ち帰った話から。「壁」と書かないよう注意。"],
+  ["「メリット」の意味は？", "利点", ["欠点", "規則", "過程"], "反対は「デメリット（不利な点）」。"],
+  ["「デメリット」の意味は？", "不利な点", ["利点", "目標", "主題"], "反対は「メリット」。"],
+  ["「ルール」を漢語で言うと？", "規則", ["主題", "利点", "過程"], "ルール＝きまり・規則。"],
+  ["「コミュニケーション」の意味は？", "気持ちや考えを伝え合うこと", ["ひとりで考えること", "集まって食事をすること", "記録を残すこと"], "言葉や身ぶりで伝え合うこと。"],
+  ["「テーマ」の意味は？", "主題", ["規則", "過程", "印象"], "作品や話し合いの中心となる考え。"],
+  ["「イメージ」の意味は？", "心にうかぶすがたや印象", ["実際に起きたこと", "くわしい説明", "細かい計算"], "「印象」「心像」などと言いかえられる。"],
+  ["「プロセス」の意味は？", "過程", ["結果", "目的", "原因"], "物事が進んでいく道すじ。"],
+  ["「リスク」の意味は？", "損をしたり危険な目にあったりする可能性", ["利益が出ること", "安全な方法", "すぐれた技術"], "危険性。"],
+  ["「バランス」の意味は？", "つり合い", ["速さ", "重さ", "強さ"], "つり合い・均衡。"],
+  ["「オリジナル」の意味は？", "独自のもの・もとのもの", ["まねをしたもの", "古くなったもの", "大量に作られたもの"], "反対は「コピー（複製）」。"],
+  ["「ニュアンス」の意味は？", "言葉や表現の微妙な意味合い", ["大きな音", "はっきりした結論", "文章の長さ"], "わずかなちがい・感じ。"],
+  ["「ユニーク」の意味は？", "ほかにない独特なようす", ["ありふれたようす", "おもしろくないようす", "古めかしいようす"], "「変わっていておもしろい」という意味でも使う。"],
+  ["「マナー」の意味は？", "礼儀・作法", ["速さ", "記録", "技術"], "人と接するときの正しいふるまい方。"],
+  ["「コンセプト」の意味は？", "全体をつらぬく基本的な考え方", ["細かい部分", "使う道具", "かかる費用"], "考え方の方針。"],
+  ["「ボランティア」の意味は？", "自分から進んで社会のための活動をすること・人", ["お金をもらって働く人", "決められた仕事", "外国から来た人"], "自主的に、多くは無償で行う活動。"],
+  ["「アイデア」の意味は？", "思いつき・考え", ["記録", "失敗", "道具"], "新しい考えや工夫。"],
+  ["「やど」は和語・漢語・外来語のどれ？", "和語", ["漢語", "外来語", "混種語"], "和語はもともと日本にあった言葉で、訓読みのものが多い。"],
+  ["「旅館」は和語・漢語・外来語のどれ？", "漢語", ["和語", "外来語", "混種語"], "漢語は中国から伝わった言葉や漢字の音読みでできた言葉。"],
+  ["「ホテル」は和語・漢語・外来語のどれ？", "外来語", ["和語", "漢語", "混種語"], "外来語は主に欧米から入った言葉で、カタカナで書く。"],
+  ["漢語は、ふつう漢字をどう読む？", "音読み", ["訓読み", "湯桶読み", "重箱読み"], "例：山脈（さんみゃく）、学校（がっこう）。"],
+  ["「はやさ」（和語）と同じ意味の漢語は？", "速度", ["スピード", "はやめ", "急行"], "和語：はやさ／漢語：速度／外来語：スピード。"],
+  ["「くらし」（和語）と同じ意味の漢語は？", "生活", ["ライフ", "暮らし向き", "住まい"], "和語：くらし／漢語：生活。"],
+  ["「スピード」は和語・漢語・外来語のどれ？", "外来語", ["和語", "漢語", "混種語"], "英語から入った言葉。"],
+  ["「重箱読み」（音＋訓）の言葉は？", "本屋", ["手本", "合図", "山道"], "本（ホン＝音）＋屋（や＝訓）。"],
+  ["「湯桶読み」（訓＋音）の言葉は？", "手本", ["台所", "本屋", "学校"], "手（て＝訓）＋本（ホン＝音）。"],
+  ["「おもむろに立ち上がる」の「おもむろに」の意味は？", "ゆっくりと落ち着いて", ["急に", "こっそりと", "いやいや"], "「突然」とまちがえやすいので注意。"],
+  ["「宿題をなおざりにする」の「なおざり」の意味は？", "いいかげんにしておくこと", ["ていねいに仕上げること", "人にまかせること", "急いですませること"], "本気で取り組まずほうっておくこと。"],
+  ["「この役にはうってつけの人だ」の「うってつけ」の意味は？", "ぴったり合っていること", ["力が足りないこと", "まだ若いこと", "えらそうなこと"], "条件にちょうどよく合う。"],
+  ["「やるせない気持ち」の「やるせない」の意味は？", "気持ちを晴らす方法がなく、つらい", ["やる気がない", "とても楽しい", "落ち着いている"], "思いを晴らせず、せつない。"],
+  ["「その場にいたたまれない」の意味は？", "気まずくて、その場にじっとしていられない", ["その場にずっといたい", "その場をはなれられない", "その場を楽しんでいる"], "はずかしさや気まずさでがまんできない。"],
+  ["「相手の勢いにたじろぐ」の「たじろぐ」の意味は？", "おされて、しりごみする", ["負けずに言い返す", "いっしょに喜ぶ", "大声で笑う"], "ひるんで後ずさりする。"],
+  ["「おずおずと手をあげる」の「おずおず」の意味は？", "おそれて、ためらいながら", ["元気よく", "すばやく", "えらそうに"], "自信がなく、こわごわとしたようす。"],
+  ["「ほめられてまんざらでもない顔」の意味は？", "それほど悪くない、むしろうれしいと思っている", ["とても不満に思っている", "まったく関心がない", "ひどく悲しんでいる"], "口には出さないが、まあうれしい。"],
+  ["「あっけにとられる」の意味は？", "意外なことにおどろいて、ぼうぜんとする", ["とても腹を立てる", "すっかり満足する", "こわくてふるえる"], "あまりのことに、あきれてしまう。"],
+  ["「しどろもどろに答える」の意味は？", "話がみだれて、まとまらないようす", ["すらすらと答えるようす", "大きな声で答えるようす", "ゆっくり考えて答えるようす"], "あわてて話の筋が通らない。"],
+  ["「けげんな顔をする」の「けげん」の意味は？", "わけがわからず、不思議そうなようす", ["とてもうれしそうなようす", "ねむそうなようす", "怒ったようす"], "事情がのみこめず、いぶかしく思う。"],
+  ["「ひたむきに練習する」の「ひたむき」の意味は？", "一つのことに熱心に打ちこむようす", ["いやいやするようす", "楽をしようとするようす", "ときどきするようす"], "まっすぐに一生けんめいなこと。"],
+  ["「はにかむ」の意味は？", "はずかしそうにする", ["大声でおこる", "いばってみせる", "ひどくなげく"], "てれて、はずかしそうにする。"],
+  ["「さりげなく席をゆずる」の「さりげない」の意味は？", "何事もないように、自然にふるまう", ["わざとらしく目立つ", "しぶしぶ行う", "乱暴にする"], "相手に気をつかわせないふるまい。"],
+  ["「いぶかしげに見る」の「いぶかしい」の意味は？", "疑わしく、不審に思う", ["なつかしい", "うらやましい", "ほほえましい"], "あやしいと思う気持ち。"],
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "goku_best";
+const QUIZ_KEY = "rv_goku";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#d97706,#78350f)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp]){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(10);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("goku_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_goku")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("goku_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_goku")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(BANK).slice(0,totalQ);
+    setProblems(raw.map(buildProblem));
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_goku")||'[]');const id=problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_goku",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_goku")||'[]');const id=problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_goku",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_goku")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#fffbeb"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#78350f"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#fef3c7",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#78350f",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #78350f"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#fffbeb"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/kokugo-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 国語トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">💬</div>
+        <h1 className="setup-title" style={{color:"#78350f"}}>語句クイズ</h1>
+        <p className="setup-sub">故事成語・カタカナ語・和語漢語外来語・言葉の意味をマスターしよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#fef3c7":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#b45309":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#fef3c7",border:"1.5px solid #d97706",color:"#78350f"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #d97706":"2px solid #dee2e6",background:totalQ===n?"#d97706":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #78350f":"none"}} onClick={()=>setTotalQ(n)}>{n}問</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #78350f"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#fffbeb"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#78350f"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#d97706"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#fef3c7"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #78350f"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#d97706)",color:"#fff",boxShadow:"0 4px 0 #78350f",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#78350f"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#d97706"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#d97706",width:`${progress}%`}}/></div>
+      <div className="problem-card" style={{borderTop:`5px solid #d97706`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #78350f"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

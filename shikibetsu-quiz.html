@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>文法の識別クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#f0fdf4;}
+.rika-root{min-height:100vh;background:#f0fdf4;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#14532d;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BANK_DATA = [
+  ["「花の咲く季節」の「の」のはたらきは？", "「が」に言いかえられる（主語を示す）", ["「こと・もの」に言いかえられる", "下の名詞をくわしくする", "文の終わりで疑問などを表す"], "「花が咲く季節」と言いかえられる。"],
+  ["「走るのが好きだ」の「の」のはたらきは？", "「こと・もの」に言いかえられる", ["「が」に言いかえられる（主語を示す）", "下の名詞をくわしくする", "文の終わりで疑問などを表す"], "「走ることが好きだ」と言いかえられる。"],
+  ["「兄の自転車」の「の」のはたらきは？", "下の名詞をくわしくする", ["「が」に言いかえられる（主語を示す）", "「こと・もの」に言いかえられる", "文の終わりで疑問などを表す"], "「兄の」が「自転車」をくわしくしている。"],
+  ["「どこへ行くの？」の「の」のはたらきは？", "文の終わりで疑問などを表す", ["「が」に言いかえられる（主語を示す）", "「こと・もの」に言いかえられる", "下の名詞をくわしくする"], "文末の「の」は疑問などを表す終助詞。"],
+  ["「赤いのがほしい」の「の」のはたらきは？", "「こと・もの」に言いかえられる", ["「が」に言いかえられる（主語を示す）", "下の名詞をくわしくする", "文の終わりで疑問などを表す"], "「赤いものがほしい」と言いかえられる。"],
+  ["「雨の降る日」の「の」のはたらきは？", "「が」に言いかえられる（主語を示す）", ["「こと・もの」に言いかえられる", "下の名詞をくわしくする", "文の終わりで疑問などを表す"], "「雨が降る日」と言いかえられる。"],
+  ["「学校の図書館」の「の」のはたらきは？", "下の名詞をくわしくする", ["「が」に言いかえられる（主語を示す）", "「こと・もの」に言いかえられる", "文の終わりで疑問などを表す"], "「学校の」が「図書館」をくわしくしている。"],
+  ["「友だちの来る日」の「の」のはたらきは？", "「が」に言いかえられる（主語を示す）", ["「こと・もの」に言いかえられる", "下の名詞をくわしくする", "文の終わりで疑問などを表す"], "「友だちが来る日」と言いかえられる。"],
+  ["「母の作ったカレー」の「の」と同じ使い方のものは？", "背の高い人", ["父の時計", "歌うのが得意だ", "もう帰るの？"], "「母が作った」「背が高い」→どちらも「が」に言いかえられる。"],
+  ["「話すのが苦手だ」の「の」と同じ使い方のものは？", "大きいのを選ぶ", ["空の青さ", "友の来る日", "どうしたの？"], "「話すことが」「大きいものを」→「こと・もの」に言いかえられる。"],
+  ["「本を読まない」の「ない」は？", "打ち消しの助動詞（「ぬ」に言いかえられる）", ["形容詞（「存在しない」の意味）", "形容詞の一部", "補助形容詞（前に「は」を入れられる）"], "「読まぬ」と言いかえられる。動詞の未然形につく。"],
+  ["「お金がない」の「ない」は？", "形容詞（「存在しない」の意味）", ["打ち消しの助動詞（「ぬ」に言いかえられる）", "形容詞の一部", "補助形容詞（前に「は」を入れられる）"], "それだけで「ない（存在しない）」という意味の形容詞。"],
+  ["「少ない人数」の「ない」は？", "形容詞の一部", ["打ち消しの助動詞（「ぬ」に言いかえられる）", "形容詞（「存在しない」の意味）", "補助形容詞（前に「は」を入れられる）"], "「少ない」で一つの形容詞。「少」だけでは意味をなさない。"],
+  ["「寒くない」の「ない」は？", "補助形容詞（前に「は」を入れられる）", ["打ち消しの助動詞（「ぬ」に言いかえられる）", "形容詞（「存在しない」の意味）", "形容詞の一部"], "「寒くはない」と「は」を入れられる。"],
+  ["「時間がない」の「ない」は？", "形容詞（「存在しない」の意味）", ["打ち消しの助動詞（「ぬ」に言いかえられる）", "形容詞の一部", "補助形容詞（前に「は」を入れられる）"], "「時間が存在しない」という意味の形容詞。"],
+  ["「何も言わない」の「ない」は？", "打ち消しの助動詞（「ぬ」に言いかえられる）", ["形容詞（「存在しない」の意味）", "形容詞の一部", "補助形容詞（前に「は」を入れられる）"], "「何も言わぬ」と言いかえられる。"],
+  ["「きたない部屋」の「ない」は？", "形容詞の一部", ["打ち消しの助動詞（「ぬ」に言いかえられる）", "形容詞（「存在しない」の意味）", "補助形容詞（前に「は」を入れられる）"], "「きたない」で一つの形容詞。"],
+  ["「静かでない」の「ない」は？", "補助形容詞（前に「は」を入れられる）", ["打ち消しの助動詞（「ぬ」に言いかえられる）", "形容詞（「存在しない」の意味）", "形容詞の一部"], "「静かではない」と「は」を入れられる。"],
+  ["「行かない」の「ない」と同じものは？", "決して笑わない", ["机の上に本がない", "危ない道", "うれしくない"], "どちらも「ぬ」に言いかえられる助動詞。"],
+  ["「美しくない」の「ない」と同じものは？", "楽しくない", ["来ない", "何もない", "せつない"], "どちらも「は」を入れられる補助形容詞。"],
+  ["「学校に行く」の「に」は？", "格助詞", ["形容動詞の活用語尾", "副詞の一部", "助動詞「ようだ」の一部"], "行き先を示す格助詞。"],
+  ["「静かに話す」の「に」は？", "形容動詞の活用語尾", ["格助詞", "副詞の一部", "助動詞「ようだ」の一部"], "「静かだ」（形容動詞）の連用形「静かに」。"],
+  ["「すでに終わった」の「に」は？", "副詞の一部", ["格助詞", "形容動詞の活用語尾", "助動詞「ようだ」の一部"], "「すでに」で一語の副詞。"],
+  ["「花のようにきれいだ」の「に」は？", "助動詞「ようだ」の一部", ["格助詞", "形容動詞の活用語尾", "副詞の一部"], "「ように」は助動詞「ようだ」の連用形。"],
+  ["「きれいに咲く」の「に」は？", "形容動詞の活用語尾", ["格助詞", "副詞の一部", "助動詞「ようだ」の一部"], "「きれいだ」（形容動詞）の連用形。"],
+  ["「友だちに手紙を書く」の「に」は？", "格助詞", ["形容動詞の活用語尾", "副詞の一部", "助動詞「ようだ」の一部"], "相手を示す格助詞。"],
+  ["「さらに努力する」の「に」は？", "副詞の一部", ["格助詞", "形容動詞の活用語尾", "助動詞「ようだ」の一部"], "「さらに」で一語の副詞。"],
+  ["「公園で遊ぶ」の「で」は？", "格助詞（場所・手段など）", ["形容動詞の活用語尾", "接続助詞「て」がにごったもの", "断定の助動詞「だ」の連用形"], "場所を示す格助詞。"],
+  ["「海は静かで美しい」の「で」は？", "形容動詞の活用語尾", ["格助詞（場所・手段など）", "接続助詞「て」がにごったもの", "断定の助動詞「だ」の連用形"], "「静かだ」の連用形「静かで」。"],
+  ["「本を読んでいる」の「で」は？", "接続助詞「て」がにごったもの", ["格助詞（場所・手段など）", "形容動詞の活用語尾", "断定の助動詞「だ」の連用形"], "「読みて」→「読んで」と音が変わり、にごったもの。"],
+  ["「兄は医者で、姉は教師だ」の「で」は？", "断定の助動詞「だ」の連用形", ["格助詞（場所・手段など）", "形容動詞の活用語尾", "接続助詞「て」がにごったもの"], "「医者だ」の「だ」が「で」になった形（連用形）。"],
+  ["「バスで行く」の「で」は？", "格助詞（場所・手段など）", ["形容動詞の活用語尾", "接続助詞「て」がにごったもの", "断定の助動詞「だ」の連用形"], "手段を示す格助詞。"],
+  ["「川で泳いでいる」の「泳いで」の「で」は？", "接続助詞「て」がにごったもの", ["格助詞（場所・手段など）", "形容動詞の活用語尾", "断定の助動詞「だ」の連用形"], "「泳ぎて」→「泳いで」とにごったもの。「川で」の「で」は場所を示す格助詞。"],
+  ["「これは私の本だ」の「だ」は？", "断定の助動詞", ["形容動詞の活用語尾", "過去の助動詞「た」がにごったもの", "助動詞「そうだ」の一部"], "名詞「本」について言い切る（断定）。"],
+  ["「部屋がきれいだ」の「だ」は？", "形容動詞の活用語尾", ["断定の助動詞", "過去の助動詞「た」がにごったもの", "助動詞「そうだ」の一部"], "「きれいだ」で一つの形容動詞。"],
+  ["「水を飲んだ」の「だ」は？", "過去の助動詞「た」がにごったもの", ["断定の助動詞", "形容動詞の活用語尾", "助動詞「そうだ」の一部"], "「飲みた」→「飲んだ」とにごった過去の助動詞。"],
+  ["「明日は雨が降るそうだ」の「だ」は？", "助動詞「そうだ」の一部", ["断定の助動詞", "形容動詞の活用語尾", "過去の助動詞「た」がにごったもの"], "伝聞の助動詞「そうだ」の一部。"],
+  ["「この町はにぎやかだ」の「だ」は？", "形容動詞の活用語尾", ["断定の助動詞", "過去の助動詞「た」がにごったもの", "助動詞「そうだ」の一部"], "「にぎやかだ」で一つの形容動詞。「とても」をつけられる。"],
+  ["「先生にしかられる」の「られる」の意味は？", "受け身", ["可能", "自発", "尊敬"], "「〜に…される」の形は受け身。"],
+  ["「このきのこは食べられる」の「られる」の意味は？", "可能", ["受け身", "自発", "尊敬"], "「食べることができる」と言いかえられる。"],
+  ["「故郷のことがしのばれる」の「れる」の意味は？", "自発", ["受け身", "可能", "尊敬"], "自然にそうなる＝自発。「思い出される」「感じられる」など。"],
+  ["「校長先生が話される」の「れる」の意味は？", "尊敬", ["受け身", "可能", "自発"], "目上の人の動作を高めている。"],
+  ["「お客様が来られる」の「られる」の意味は？", "尊敬", ["受け身", "可能", "自発"], "「いらっしゃる」と同じく相手を高めている。"],
+  ["「秋の気配が感じられる」の「られる」の意味は？", "自発", ["受け身", "可能", "尊敬"], "自然に感じる＝自発。"],
+  ["「どうやら風邪をひいたようだ」の「よう」の意味は？", "推定", ["たとえ（比喩）", "例示", "打ち消し"], "「どうやら」と組んで、様子から推しはかっている。"],
+  ["「まるで夢のようだ」の「よう」の意味は？", "たとえ（比喩）", ["推定", "例示", "打ち消し"], "「まるで」と組んで、ほかのものにたとえている。"],
+  ["「兄のように強くなりたい」の「よう」の意味は？", "例示", ["推定", "たとえ（比喩）", "打ち消し"], "「兄」を例としてあげている。"],
+  ["「春らしいあたたかな日」の「らしい」は？", "「〜にふさわしい」という意味の接尾語", ["推定の助動詞", "形容動詞の一部", "打ち消しの助動詞"], "「いかにも春という感じの」という意味。「春らしい」で一つの形容詞。"],
+  ["「明日は雨らしい」の「らしい」は？", "推定の助動詞", ["「〜にふさわしい」という意味の接尾語", "形容動詞の一部", "打ち消しの助動詞"], "「どうやら雨のようだ」と推しはかっている。"],
+  ["「ぼくの兄は毎朝公園を走る。」の述語は？", "走る", ["兄は", "公園を", "毎朝"], "「どうする」にあたる文節。"],
+  ["「大きな犬が庭でほえた。」の主語は？", "犬が", ["大きな", "庭で", "ほえた"], "「何が」にあたる文節。"],
+  ["「きれいな花がたくさん咲いた。」の「たくさん」が修飾している文節は？", "咲いた", ["花が", "きれいな", "どこも修飾していない"], "「たくさん咲いた」とつなげて意味が通る。"],
+  ["「白い小さな鳥が飛ぶ。」の「白い」が修飾している文節は？", "鳥が", ["小さな", "飛ぶ", "どこも修飾していない"], "「白い鳥」。「白い小さな」では意味が通らない。"],
+  ["「静かな夜に虫の声が聞こえる。」の主語は？", "声が", ["虫の", "夜に", "聞こえる"], "「何が聞こえる？」→「声が」。"],
+  ["「父も母も出かけた。」の「父も」と「母も」の関係は？", "並立の関係", ["主・述の関係", "修飾・被修飾の関係", "補助の関係"], "対等にならんでいる。"],
+  ["「ドアを開けてみる。」の「開けて」と「みる」の関係は？", "補助の関係", ["並立の関係", "主・述の関係", "修飾・被修飾の関係"], "「みる」は「ためしに〜する」という意味をそえる補助動詞。"],
+  ["「ぼくの夢は、サッカー選手になりたい。」を正しく直したものは？", "ぼくの夢は、サッカー選手になることだ。", ["ぼくの夢は、サッカー選手になりたかった。", "ぼくは夢が、サッカー選手になりたい。", "ぼくの夢を、サッカー選手になりたい。"], "「夢は〜ことだ」と主語と述語を合わせる（文のねじれ）。"],
+  ["「ぼくが遅れた理由は、電車が止まった。」を正しく直したものは？", "ぼくが遅れた理由は、電車が止まったからだ。", ["ぼくが遅れた理由は、電車が止まるだろう。", "ぼくが遅れた理由で、電車が止まった。", "ぼくが遅れた理由が、電車を止めた。"], "「理由は〜からだ」と対応させる。"],
+  ["正しい文はどれ？", "決してうそはつかない。", ["決してうそをつく。", "決してうそをついた。", "決してうそをつこう。"], "「決して」は「〜ない」と呼応する。"],
+  ["正しい文はどれ？", "まるで夢のようだ。", ["まるで夢だろう。", "まるで夢でしょうか。", "まるで夢にちがいない。"], "「まるで」は「〜ようだ」と呼応する。"],
+  ["正しい文はどれ？", "もし雨が降ったら、中止です。", ["もし雨が降るので、中止です。", "もし雨が降ったが、中止です。", "もし雨が降ったのに、中止です。"], "「もし」は「〜たら・〜ば・〜なら」と呼応する。"],
+  ["正しい文はどれ？", "なぜ遅れたのですか。", ["なぜ遅れました。", "なぜ遅れたようだ。", "なぜ遅れたにちがいない。"], "「なぜ」は「〜か」と疑問の形で呼応する。"],
+  ["正しい文はどれ？", "おそらく彼は来るだろう。", ["おそらく彼は来てください。", "おそらく彼は来ましょう。", "おそらく彼は来るな。"], "「おそらく」は「〜だろう」と呼応する。"],
+  ["正しい文はどれ？", "どうか助けてください。", ["どうか助けた。", "どうか助けるだろう。", "どうか助けない。"], "「どうか」は「〜ください」とお願いの形で呼応する。"],
+  ["正しい文はどれ？", "少しもこわくない。", ["少しもこわい。", "少しもこわかった。", "少しもこわいだろう。"], "「少しも」は「〜ない」と呼応する。"],
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "shikibetsu_best";
+const QUIZ_KEY = "rv_shikibetsu";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#16a34a,#14532d)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp]){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(10);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("shikibetsu_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_shikibetsu")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("shikibetsu_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_shikibetsu")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(BANK).slice(0,totalQ);
+    setProblems(raw.map(buildProblem));
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_shikibetsu")||'[]');const id=problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_shikibetsu",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_shikibetsu")||'[]');const id=problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_shikibetsu",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_shikibetsu")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#f0fdf4"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#14532d"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#dcfce7",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#14532d",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #14532d"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#f0fdf4"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/kokugo-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 国語トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🔎</div>
+        <h1 className="setup-title" style={{color:"#14532d"}}>文法の識別クイズ</h1>
+        <p className="setup-sub">「の・ない・に・で・だ」の見分け方と、文の組み立てをマスターしよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#dcfce7":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#15803d":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#dcfce7",border:"1.5px solid #16a34a",color:"#14532d"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #16a34a":"2px solid #dee2e6",background:totalQ===n?"#16a34a":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #14532d":"none"}} onClick={()=>setTotalQ(n)}>{n}問</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #14532d"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#f0fdf4"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#14532d"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#16a34a"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#dcfce7"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #14532d"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#16a34a)",color:"#fff",boxShadow:"0 4px 0 #14532d",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#14532d"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#16a34a"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#16a34a",width:`${progress}%`}}/></div>
+      <div className="problem-card" style={{borderTop:`5px solid #16a34a`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #14532d"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

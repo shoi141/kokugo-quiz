@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>漢字クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#eff6ff;}
+.rika-root{min-height:100vh;background:#eff6ff;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#1e3a8a;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const BANK_DATA = [
+  ["「家路を急ぐ」の「家路」の読みは？", "いえじ", ["かろ", "いえみち", "やじ"], "家路＝いえじ。"],
+  ["「穀物を育てる」の「穀物」の読みは？", "こくもつ", ["かくもつ", "こくぶつ", "ごくもつ"], "穀物＝こくもつ。"],
+  ["「時間を割く」の「割く」の読みは？", "さく", ["わく", "かつく", "わりく"], "割く＝さく。"],
+  ["「生糸を作る」の「生糸」の読みは？", "きいと", ["なまいと", "せいし", "いきいと"], "生糸＝きいと。"],
+  ["「試合に備える」の「備える」の読みは？", "そなえる", ["くわえる", "ととのえる", "まかなえる"], "備える＝そなえる。"],
+  ["「布地を裁つ」の「裁つ」の読みは？", "たつ", ["さばつ", "きつ", "うつ"], "裁つ＝布や紙を切る。「裁く（さばく）」と区別。"],
+  ["「規律を重んじる」の「重んじる」の読みは？", "おもんじる", ["かさんじる", "じゅうんじる", "おもくじる"], "重んじる＝おもんじる。"],
+  ["「功績をたたえる」の「功績」の読みは？", "こうせき", ["こうさい", "くせき", "こうしゃく"], "功績＝こうせき。"],
+  ["「険しい山道」の「険しい」の読みは？", "けわしい", ["きびしい", "あやうい", "けしい"], "険しい＝けわしい。"],
+  ["「専ら練習する」の「専ら」の読みは？", "もっぱら", ["せんら", "ひたすら", "もはら"], "専ら＝もっぱら。"],
+  ["「志を立てる」の「志」の読みは？", "こころざし", ["こころもち", "のぞみ", "おもい"], "志＝こころざし。"],
+  ["「潮時を見る」の「潮時」の読みは？", "しおどき", ["ちょうじ", "うしおどき", "しおじ"], "潮時＝しおどき。"],
+  ["「著しい成長」の「著しい」の読みは？", "いちじるしい", ["あらわしい", "ちょしい", "めざましい"], "著しい＝いちじるしい。"],
+  ["「仮病を使う」の「仮病」の読みは？", "けびょう", ["かびょう", "けいびょう", "かりびょう"], "「仮」を「け」と読む特別な読み。"],
+  ["「神社の境内」の「境内」の読みは？", "けいだい", ["きょうない", "さかいうち", "けいない"], "境内＝けいだい。"],
+  ["「花を供える」の「供える」の読みは？", "そなえる", ["ともえる", "きょうえる", "あたえる"], "供える＝そなえる。"],
+  ["「穏やかな海」の「穏やか」の読みは？", "おだやか", ["なごやか", "ゆるやか", "いんやか"], "穏やか＝おだやか。"],
+  ["「川の源をたどる」の「源」の読みは？", "みなもと", ["はじまり", "げん", "みなもど"], "源＝みなもと。"],
+  ["「快い風」の「快い」の読みは？", "こころよい", ["ここちよい", "いさぎよい", "かいい"], "快い＝こころよい。"],
+  ["「潔い態度」の「潔い」の読みは？", "いさぎよい", ["きよい", "こころよい", "けつい"], "潔い＝いさぎよい。"],
+  ["「若干の変更」の「若干」の読みは？", "じゃっかん", ["わかかん", "じゃくかん", "にゃっかん"], "若干＝じゃっかん。"],
+  ["「頭を垂れる」の「垂れる」の読みは？", "たれる", ["すいれる", "おれる", "つれる"], "垂れる＝たれる。"],
+  ["「一矢を報いる」の「報いる」の読みは？", "むくいる", ["ほういる", "しらいる", "こたいる"], "報いる＝むくいる。"],
+  ["「品物を納める」の「納める」の読みは？", "おさめる", ["いれる", "のうめる", "しまめる"], "納める＝おさめる。"],
+  ["「群衆が集まる」の「群衆」の読みは？", "ぐんしゅう", ["ぐんしゅ", "むれしゅう", "ぐんじゅう"], "群衆＝ぐんしゅう。"],
+  ["「沿道で応援する」の「沿道」の読みは？", "えんどう", ["そいどう", "せんどう", "えんみち"], "沿道＝えんどう。"],
+  ["「命を宿す」の「宿す」の読みは？", "やどす", ["しゅくす", "とまらす", "やどらす"], "宿す＝やどす。"],
+  ["「シャワーを浴びる」の「浴びる」の読みは？", "あびる", ["よくびる", "ゆびる", "あぶる"], "浴びる＝あびる。"],
+  ["「人形を操る」の「操る」の読みは？", "あやつる", ["みさおる", "そうる", "あつかる"], "操る＝あやつる。"],
+  ["「城を築く」の「築く」の読みは？", "きずく", ["ちくく", "つくく", "きづく"], "「きずく」と書く。「きづく（気づく）」と区別。"],
+  ["「自分の行いを省みる」の「省みる」の読みは？", "かえりみる", ["はぶみる", "しょうみる", "かんがみる"], "省みる＝かえりみる。"],
+  ["「チームを率いる」の「率いる」の読みは？", "ひきいる", ["そついる", "りついる", "みちびいる"], "率いる＝ひきいる。"],
+  ["「計算を誤る」の「誤る」の読みは？", "あやまる", ["ごる", "まちがる", "あやる"], "誤る＝あやまる。"],
+  ["「蒸気機関車」の「蒸気」の読みは？", "じょうき", ["むしき", "せいき", "じょうげ"], "蒸気＝じょうき。"],
+  ["「説明に納得する」の「納得」の読みは？", "なっとく", ["のうとく", "なつとく", "のうどく"], "納得＝なっとく。"],
+  ["「お金の出納」の「出納」の読みは？", "すいとう", ["しゅつのう", "でのう", "すいのう"], "出納＝お金や品物の出し入れ。特別な読み。"],
+  ["「反物を買う」の「反物」の読みは？", "たんもの", ["はんもの", "そりもの", "へんもの"], "反物＝着物にするための布。"],
+  ["「風情のある庭」の「風情」の読みは？", "ふぜい", ["ふうじょう", "かざなさけ", "ふうせい"], "風情＝味わい・おもむき。"],
+  ["「声色をまねる」の「声色」の読みは？", "こわいろ", ["こえいろ", "せいしょく", "しょういろ"], "声色＝こわいろ。"],
+  ["「額に汗する」の「額」の読みは？", "ひたい", ["がく", "おでこ", "かお"], "「額」は音読みで「がく」、訓読みで「ひたい」。"],
+  ["「カンタン」を漢字にすると？", "簡単", ["間単", "簡短", "間短"], "正しくは「簡単」。"],
+  ["「センモン」を漢字にすると？", "専門", ["専問", "専聞", "選門"], "「門」は分野のこと。「問」「聞」とまちがえやすい。"],
+  ["「ゼッタイ」を漢字にすると？", "絶対", ["絶体", "絶待", "舌対"], "「絶体絶命」は「体」だが、「絶対」は「対」。"],
+  ["「キケン」を漢字にすると？", "危険", ["危検", "危験", "気険"], "正しくは「危険」。"],
+  ["「カクニン」を漢字にすると？", "確認", ["確忍", "格認", "確任"], "正しくは「確認」。"],
+  ["「セイセキ」を漢字にすると？", "成績", ["成積", "成責", "性績"], "成績の「績」はいとへん。「積」（のぎへん）とまちがえやすい。"],
+  ["「シュクダイ」を漢字にすると？", "宿題", ["宿代", "縮題", "宿第"], "正しくは「宿題」。"],
+  ["「ケイケン」を漢字にすると？", "経験", ["経検", "径験", "経険"], "「験」はうまへん。「検」（きへん）、「険」（こざとへん）と区別。"],
+  ["「ドクリツ」を漢字にすると？", "独立", ["独律", "毒立", "独率"], "正しくは「独立」。"],
+  ["「ホウフ」を漢字にすると？", "豊富", ["豊福", "豊付", "方富"], "正しくは「豊富」。"],
+  ["「ユウビン」を漢字にすると？", "郵便", ["郵使", "有便", "郵貧"], "正しくは「郵便」。"],
+  ["「セイケツ」を漢字にすると？", "清潔", ["清決", "晴潔", "青潔"], "正しくは「清潔」。"],
+  ["「チョキン」を漢字にすると？", "貯金", ["貯近", "著金", "貯禁"], "正しくは「貯金」。"],
+  ["「旅行のヨウイをする」の「ヨウイ」を漢字にすると？", "用意", ["要意", "用以", "容意"], "正しくは「用意」。"],
+  ["「早起きのシュウカン」の「シュウカン」を漢字にすると？", "習慣", ["習貫", "修慣", "習間"], "正しくは「習慣」。"],
+  ["「キボウ」を漢字にすると？", "希望", ["希忘", "気望", "希亡"], "正しくは「希望」。"],
+  ["「セイジ」を漢字にすると？", "政治", ["正治", "政冶", "製治"], "正しくは「政治」。"],
+  ["「ホケン室」の「ホケン」を漢字にすると？", "保健", ["保険", "補健", "保検"], "体の健康を守るので「保健」。「保険」は事故などにそなえる制度。"],
+  ["「ケンコウ」を漢字にすると？", "健康", ["健幸", "建康", "険康"], "正しくは「健康」。"],
+  ["「ジュンビ」を漢字にすると？", "準備", ["順備", "準美", "純備"], "正しくは「準備」。"],
+  ["「フクザツ」を漢字にすると？", "複雑", ["復雑", "腹雑", "複殺"], "正しくは「複雑」。"],
+  ["「宇宙人のすがたをソウゾウする」の「ソウゾウ」を漢字にすると？", "想像", ["創像", "相像", "想象"], "頭の中で思いうかべるのは「想像」。新しく作り出すのは「創造」。"],
+  ["「ヒョウゲン」を漢字にすると？", "表現", ["表見", "評現", "標現"], "正しくは「表現」。"],
+  ["「レキシ」を漢字にすると？", "歴史", ["暦史", "歴使", "歴士"], "正しくは「歴史」。"],
+  ["「ゲンイン」を漢字にすると？", "原因", ["原困", "元因", "源因"], "正しくは「原因」。"],
+  ["「キンジョ」を漢字にすると？", "近所", ["近処", "均所", "近書"], "正しくは「近所」。"],
+  ["「サンセイ」を漢字にすると？", "賛成", ["賛正", "参成", "産成"], "正しくは「賛成」。"],
+  ["「ザイモク」を漢字にすると？", "材木", ["財木", "在木", "材本"], "正しくは「材木」。"],
+  ["「カイセイ」を漢字にすると？", "快晴", ["快清", "改晴", "快静"], "正しくは「快晴」。"],
+  ["「ヨクシュウ」を漢字にすると？", "翌週", ["羽週", "翼週", "翌周"], "正しくは「翌週」。"],
+  ["「計算をアヤマる」の「アヤマる」に合う漢字は？", "誤る", ["謝る", "過る", "怪る"], "まちがえる＝誤る。おわびする＝謝る。"],
+  ["「友だちにアヤマる」の「アヤマる」に合う漢字は？", "謝る", ["誤る", "過る", "怪る"], "おわびする＝謝る。"],
+  ["「会社にツトめる」の「ツトめる」に合う漢字は？", "勤める", ["務める", "努める", "勉める"], "働く＝勤める、役目をはたす＝務める、努力する＝努める。"],
+  ["「議長をツトめる」の「ツトめる」に合う漢字は？", "務める", ["勤める", "努める", "勉める"], "役目をはたす＝務める。"],
+  ["「問題の解決にツトめる」の「ツトめる」に合う漢字は？", "努める", ["勤める", "務める", "勉める"], "努力する＝努める。"],
+  ["「百メートル走のタイムをハカる」の「ハカる」に合う漢字は？", "計る", ["測る", "量る", "図る"], "時間・数＝計る、長さ・深さ＝測る、重さ・量＝量る、くわだてる＝図る。"],
+  ["「体重をハカる」の「ハカる」に合う漢字は？", "量る", ["計る", "測る", "図る"], "重さ＝量る。"],
+  ["「川の深さをハカる」の「ハカる」に合う漢字は？", "測る", ["計る", "量る", "図る"], "長さ・深さ・広さ＝測る。"],
+  ["「アツい夏の日」の「アツい」に合う漢字は？", "暑い", ["熱い", "厚い", "篤い"], "気温＝暑い、物の温度＝熱い、厚み＝厚い。"],
+  ["「アツい辞書」の「アツい」に合う漢字は？", "厚い", ["暑い", "熱い", "篤い"], "厚み＝厚い。"],
+  ["「夜がアける」の「アける」に合う漢字は？", "明ける", ["開ける", "空ける", "飽ける"], "明るくなる・期間が終わる＝明ける。"],
+  ["「電車で席をアける」の「アける」に合う漢字は？", "空ける", ["開ける", "明ける", "飽ける"], "からにする＝空ける。"],
+  ["「イガイな結果におどろく」の「イガイ」に合う漢字は？", "意外", ["以外", "異外", "意害"], "思いがけない＝意外。それをのぞく＝以外。"],
+  ["「関係者イガイ立ち入り禁止」の「イガイ」に合う漢字は？", "以外", ["意外", "異外", "意害"], "それをのぞく＝以外。"],
+  ["「左右タイショウの図形」の「タイショウ」に合う漢字は？", "対称", ["対象", "対照", "大将"], "つり合う＝対称、目標・相手＝対象、比べる・ちがいが目立つ＝対照。"],
+  ["「小学生をタイショウにした本」の「タイショウ」に合う漢字は？", "対象", ["対称", "対照", "大将"], "目標・相手＝対象。"],
+  ["「二人の性格はタイショウ的だ」の「タイショウ」に合う漢字は？", "対照", ["対称", "対象", "大将"], "比べてちがいがはっきりする＝対照。"],
+  ["「よく手伝うカンシンな子ども」の「カンシン」に合う漢字は？", "感心", ["関心", "歓心", "寒心"], "りっぱだと心を動かされる＝感心。"],
+  ["「環境問題にカンシンを持つ」の「カンシン」に合う漢字は？", "関心", ["感心", "歓心", "寒心"], "興味を持つ＝関心。"],
+  ["「キカイ体操」の「キカイ」に合う漢字は？", "器械", ["機械", "機会", "奇怪"], "鉄棒・とび箱などの道具を使う体操は「器械体操」。"],
+  ["「話すキカイがない」の「キカイ」に合う漢字は？", "機会", ["機械", "器械", "奇怪"], "ちょうどよいとき＝機会。"],
+  ["「けがが早くナオる」の「ナオる」に合う漢字は？", "治る", ["直る", "納る", "癒る"], "病気・けが＝治る。こわれた物＝直る。"],
+  ["「こわれた時計がナオる」の「ナオる」に合う漢字は？", "直る", ["治る", "納る", "癒る"], "こわれた物・まちがい＝直る。"],
+  ["「税金をオサめる」の「オサめる」に合う漢字は？", "納める", ["収める", "治める", "修める"], "お金や品物をわたす＝納める。"],
+  ["「国をオサめる」の「オサめる」に合う漢字は？", "治める", ["納める", "収める", "修める"], "政治をする・しずめる＝治める。"],
+  ["「学問をオサめる」の「オサめる」に合う漢字は？", "修める", ["納める", "収める", "治める"], "学んで身につける＝修める。"],
+  ["「持」の部首名は？", "てへん", ["にんべん", "ぎょうにんべん", "けものへん"], "「持」の部首はてへん。"],
+  ["「休」の部首名は？", "にんべん", ["ぎょうにんべん", "てへん", "しめすへん"], "「休」の部首はにんべん。"],
+  ["「役」の部首名は？", "ぎょうにんべん", ["にんべん", "てへん", "いとへん"], "「役」の部首はぎょうにんべん。"],
+  ["「海」の部首名は？", "さんずい", ["にすい", "てへん", "ごんべん"], "「海」の部首はさんずい。"],
+  ["「冷」の部首名は？", "にすい", ["さんずい", "にんべん", "れんが"], "「冷」の部首はにすい。"],
+  ["「祝」の部首名は？", "しめすへん", ["ころもへん", "のぎへん", "きへん"], "「祝」の部首はしめすへん。"],
+  ["「複」の部首名は？", "ころもへん", ["しめすへん", "のぎへん", "いとへん"], "「複」の部首はころもへん。"],
+  ["「秒」の部首名は？", "のぎへん", ["きへん", "こめへん", "しめすへん"], "「秒」の部首はのぎへん。"],
+  ["「陽」の部首名は？", "こざとへん", ["おおざと", "ひへん", "いとへん"], "「陽」の部首はこざとへん。"],
+  ["「都」の部首名は？", "おおざと", ["こざとへん", "ふるとり", "おおがい"], "「都」の部首はおおざと。"],
+  ["「花」の部首名は？", "くさかんむり", ["たけかんむり", "うかんむり", "あなかんむり"], "「花」の部首はくさかんむり。"],
+  ["「笛」の部首名は？", "たけかんむり", ["くさかんむり", "うかんむり", "あめかんむり"], "「笛」の部首はたけかんむり。"],
+  ["「守」の部首名は？", "うかんむり", ["わかんむり", "あなかんむり", "くさかんむり"], "「守」の部首はうかんむり。"],
+  ["「道」の部首名は？", "しんにょう（しんにゅう）", ["えんにょう", "そうにょう", "まだれ"], "「道」の部首はしんにょう（しんにゅう）。"],
+  ["「庫」の部首名は？", "まだれ", ["がんだれ", "やまいだれ", "しかばね"], "「庫」の部首はまだれ。"],
+  ["「病」の部首名は？", "やまいだれ", ["まだれ", "がんだれ", "しかばね"], "「病」の部首はやまいだれ。"],
+  ["「起」の部首名は？", "そうにょう", ["しんにょう（しんにゅう）", "えんにょう", "あしへん"], "「起」の部首はそうにょう。"],
+  ["「建」の部首名は？", "えんにょう", ["しんにょう（しんにゅう）", "そうにょう", "まだれ"], "「建」の部首はえんにょう。"],
+  ["「間」の部首名は？", "もんがまえ", ["くにがまえ", "ひへん", "はこがまえ"], "「間」の部首はもんがまえ。"],
+  ["「国」の部首名は？", "くにがまえ", ["もんがまえ", "はこがまえ", "つつみがまえ"], "「国」の部首はくにがまえ。"],
+  ["「必」の総画数は？", "5画", ["4画", "6画", "7画"], "「必」は5画。"],
+  ["「飛」の総画数は？", "9画", ["8画", "10画", "7画"], "「飛」は9画。"],
+  ["「区」の総画数は？", "4画", ["3画", "5画", "6画"], "「区」は4画。"],
+  ["「弓」の総画数は？", "3画", ["2画", "4画", "5画"], "「弓」は3画。"],
+  ["「級」の総画数は？", "9画", ["8画", "10画", "11画"], "「級」は9画。"],
+  ["「発」の総画数は？", "9画", ["8画", "10画", "7画"], "「発」は9画。"],
+  ["「馬」の総画数は？", "10画", ["9画", "11画", "12画"], "「馬」は10画。"],
+  ["「成」の総画数は？", "6画", ["5画", "7画", "8画"], "「成」は6画。"],
+  ["「世」の総画数は？", "5画", ["4画", "6画", "3画"], "「世」は5画。"],
+  ["「右」の筆順で、一画目に書くのは？", "ノ（左はらい）", ["横画", "口", "たて画"], "「右」はノから、「左」は横画から書く。"],
+  ["「左」の筆順で、一画目に書くのは？", "横画", ["ノ（左はらい）", "工", "たて画"], "「左」は横画から、「右」はノから書く。"],
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "kanji_best";
+const QUIZ_KEY = "rv_kanji";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#2563eb,#1e3a8a)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp]){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(10);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("kanji_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_kanji")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("kanji_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_kanji")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(BANK).slice(0,totalQ);
+    setProblems(raw.map(buildProblem));
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_kanji")||'[]');const id=problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_kanji",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_kanji")||'[]');const id=problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_kanji",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_kanji")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#eff6ff"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#1e3a8a"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#dbeafe",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#1e3a8a",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #1e3a8a"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#eff6ff"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/kokugo-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 国語トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">✍️</div>
+        <h1 className="setup-title" style={{color:"#1e3a8a"}}>漢字クイズ</h1>
+        <p className="setup-sub">読み・書き・同音異義語・部首・画数をマスターしよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#dbeafe":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#1d4ed8":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#dbeafe",border:"1.5px solid #2563eb",color:"#1e3a8a"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #2563eb":"2px solid #dee2e6",background:totalQ===n?"#2563eb":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #1e3a8a":"none"}} onClick={()=>setTotalQ(n)}>{n}問</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #1e3a8a"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#eff6ff"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#1e3a8a"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#2563eb"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#dbeafe"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #1e3a8a"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#2563eb)",color:"#fff",boxShadow:"0 4px 0 #1e3a8a",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#1e3a8a"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#2563eb"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#2563eb",width:`${progress}%`}}/></div>
+      <div className="problem-card" style={{borderTop:`5px solid #2563eb`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #1e3a8a"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

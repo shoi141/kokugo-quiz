@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>説明文読解クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#f0fdfa;}
+.rika-root{min-height:100vh;background:#f0fdfa;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#134e4a;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const PASSAGES = [
+  {"t": "種の旅", "x": "①植物は自分で歩くことができない。それでも、生える場所を広げなければ、子孫を残し続けることはむずかしい。そこで植物は、種をさまざまな方法で遠くへ運ばせている。\n②たとえば、タンポポの種には綿毛がついていて、風に乗って飛んでいく。オナモミの実にはとげがあり、動物の毛や人の服にくっついて運ばれる。また、鳥が木の実を食べると、消化されなかった種がふんといっしょに別の場所に落とされる。\n③（　Ａ　）、植物は動けないかわりに、風や動物の力を上手に借りているのである。", "q": [["（　Ａ　）に入る言葉は？", "このように", ["しかし", "たとえば", "なぜなら"], "段落②の具体例をまとめているので「このように」。"], ["「そこで」の前に書かれている、植物にとって困ることは？", "自分で動けないのに、生える場所を広げる必要があること", ["種が重くて地面に落ちてしまうこと", "動物に実を食べられてしまうこと", "強い風で種が飛ばされてしまうこと"], "段落①「歩くことができない」「場所を広げなければ」が「そこで」の理由。"], ["段落②の役割は？", "段落①の内容について具体例をあげている", ["筆者の主張をまとめている", "新しい話題を始めている", "段落①と反対の意見を述べている"], "「たとえば」で始まり、タンポポ・オナモミ・鳥の例をあげている。"], ["筆者がいちばん言いたいことは？", "植物は風や動物の力を借りて種を遠くへ運んでいる", ["タンポポの綿毛はとても軽い", "鳥は木の実が大好きである", "オナモミのとげは人にとって危ない"], "結論は段落③。具体例そのものは要旨ではない。"]]},
+  {"t": "ことばの変化", "x": "①「やばい」という言葉は、もともと「危ない」「都合が悪い」という意味で使われていた。ところが今では、おいしい物を食べたときや、すばらしい景色を見たときにも「やばい」と言う人が多い。\n②このように、言葉の意味は時代とともに変わることがある。昔の人が聞いたらおどろくかもしれないが、それは言葉が生きている証拠でもある。\n③しかし、だからといって、どんな場面でも新しい使い方をしてよいわけではない。目上の人と話すときや、改まった文章を書くときには、相手に正しく伝わる言葉を選ぶ必要がある。言葉は、場面に合わせて使い分けることが大切なのだ。", "q": [["「このように」が指す内容は？", "「やばい」の意味が昔と今で変わったこと", ["「やばい」が目上の人に失礼なこと", "おいしい物を食べると声が出ること", "昔の人が新しい言葉におどろいたこと"], "直前の段落①の内容をまとめて受けている。"], ["段落②の「それ」が指すものは？", "言葉の意味が時代とともに変わること", ["昔の人がおどろくこと", "目上の人と話すこと", "改まった文章を書くこと"], "「それは言葉が生きている証拠」にあてはめると意味が通る。"], ["筆者の考えに合うものは？", "新しい使い方も認めつつ、場面に合わせて言葉を選ぶべきだ", ["新しい言葉の使い方はすべてやめるべきだ", "言葉の意味は決して変わってはいけない", "改まった文章でも流行の言葉を使うべきだ"], "段落②で変化を認め、段落③で「場面に合わせて使い分ける」と主張している。"], ["この文章の結論が書かれているのはどの段落？", "段落③", ["段落①", "段落②", "どの段落にもない"], "最後に主張がある尾括型。「しかし」のあとに筆者の考えが来ている。"]]},
+  {"t": "ごみと資源", "x": "①私たちが毎日出すごみの中には、まだ使えるものがたくさんふくまれている。ペットボトルは細かくくだかれて、服の繊維や新しい容器に生まれ変わる。古紙はとかされて、トイレットペーパーや段ボールになる。\n②ただし、リサイクルにもエネルギーがかかる。集めて運び、きれいに洗い、作り直すまでには、多くの燃料や水が使われるからだ。\n③そこで大切になるのが、ごみをそもそも出さない工夫である。買い物に自分の袋を持っていく、使えるものは修理して長く使う。リサイクルの前に、まず「減らす」「くり返し使う」ことを考えたい。", "q": [["「ただし」のはたらきは？", "前の内容に注意や条件を付け加える", ["前の内容の理由を述べる", "前の内容を言いかえる", "話題を変える"], "リサイクルのよい点のあとに、注意すべき点を補っている。"], ["リサイクルにエネルギーがかかる理由は？", "集める・運ぶ・洗う・作り直すのに燃料や水を使うから", ["ペットボトルが服に生まれ変わるから", "古紙はとけにくいから", "ごみの量が少ないから"], "段落②の「〜からだ」が理由を示している。"], ["筆者がいちばんすすめていることは？", "ごみをそもそも出さない工夫をすること", ["ペットボトルの飲み物をたくさん買うこと", "すべてのごみを燃やすこと", "古紙だけを集めること"], "段落③「そこで大切になるのが〜」に筆者の主張がある。"], ["「そこで」の前後の関係は？", "前の内容を受けて、次の考えを導いている", ["前と反対のことを述べている", "前の内容の例をあげている", "前と後の二つを比べている"], "「そこで」は順接。段落②の問題を受けて解決策を述べている。"]]},
+  {"t": "鳥の渡り", "x": "①ツバメは春になると日本にやってきて、巣を作りひなを育てる。そして秋になると、何千キロもはなれた南の国へ飛んでいく。このように季節によって住む場所を変える鳥を「渡り鳥」という。\n②では、渡り鳥はなぜ長い旅をするのだろうか。大きな理由の一つは、えさである。ツバメは飛んでいる虫を食べるが、日本の冬には虫がほとんどいなくなる。そのため、虫の多いあたたかい地方へ移動するのだ。\n③反対に、ハクチョウのように冬に日本へやってくる鳥もいる。北の国の冬はきびしく、湖や沼がこおってえさがとれなくなるからだ。渡りは、えさを求めて生きのびるための知恵なのである。", "q": [["段落②の最初の文のはたらきは？", "読者に問いを投げかけて、話題を示している", ["筆者の結論を述べている", "具体例をあげている", "反対の意見を紹介している"], "「〜だろうか」は問題提起。答えはこのあとに書かれる。"], ["ツバメが南へ移動する直接の理由は？", "日本の冬には虫がほとんどいなくなるから", ["巣を作る場所がないから", "南の国が近いから", "ハクチョウがやってくるから"], "「そのため」の前に理由が書かれている。"], ["ツバメとハクチョウについて正しいものは？", "ツバメは秋に南へ行き、ハクチョウは冬に北から日本へ来る", ["どちらも夏に日本へ来る", "ツバメは冬に北から日本へ来る", "ハクチョウは虫を求めて南へ行く"], "段落①②がツバメ、段落③がハクチョウ。"], ["段落③の書き方の特ちょうは？", "ツバメとは反対の例をあげて比べている", ["ツバメの例をさらにくわしく説明している", "まったく別の話題に変えている", "筆者の体験を述べている"], "「反対に」で始まる対比。比べることで「えさ」という共通点がはっきりする。"]]},
+  {"t": "ねむりの力", "x": "①「寝る子は育つ」という言葉がある。これは昔からの言い伝えだが、実は科学的にも理由がある。眠っている間に、体を成長させるホルモンが多く出ているのだ。\n②また、睡眠は脳にとっても大切である。昼間に覚えたことは、眠っている間に整理され、記憶として定着しやすくなるといわれている。\n③ところが、夜おそくまでゲームをしたり、スマートフォンを見たりして、睡眠時間が短くなっている子どもが少なくない。勉強の時間を増やすために睡眠をけずるのは、かえって逆効果かもしれない。よく学ぶためにも、しっかり眠ることが必要なのだ。", "q": [["段落①の「これ」が指すものは？", "「寝る子は育つ」という言葉", ["体を成長させるホルモン", "科学的な理由", "眠っている間"], "直前の言葉を指している。あてはめて確かめよう。"], ["段落②の「また」のはたらきは？", "前の内容に別のことを付け加える", ["前の内容の理由を述べる", "前と反対のことを述べる", "話題を変える"], "体への効果に、脳への効果を付け加えている。"], ["「かえって逆効果」とはどういうことか？", "睡眠をけずると記憶が定着しにくくなり、学習の効果が下がる", ["ゲームをすると成績が上がる", "長く眠ると背がのびなくなる", "勉強時間を増やすとよく眠れる"], "段落②の「眠っている間に記憶が定着」と結びつけて考える。"], ["この文章の要旨は？", "しっかり眠ることは、体の成長にも学習にも必要だ", ["ゲームは一日一時間までにすべきだ", "昔の言い伝えはすべて正しい", "ホルモンは昼間に多く出る"], "体（段落①）と脳（段落②）の両面から、睡眠の大切さを述べている。"]]},
+  {"t": "地図の工夫", "x": "①地図には、たくさんの記号が使われている。学校は「文」、郵便局は「〒」のような形で表される。記号を使えば、せまい紙の上に多くの情報をわかりやすくのせることができる。\n②しかし、記号は約束を知らなければ読むことができない。外国から来た人には、日本の地図記号がわかりにくいこともある。そこで、観光客向けの地図では、だれが見てもわかる絵記号が使われることがある。\n③地図は、使う人のことを考えて工夫されている。地図を読むときには、だれのために作られた地図なのかを考えてみると、新しい発見があるだろう。", "q": [["段落①で述べている記号のよい点は？", "せまい紙に多くの情報をわかりやすくのせられる", ["約束を知らなくてもだれでも読める", "地図の色がきれいになる", "外国の人にとってわかりやすい"], "段落①の最後の文。ほかの選択肢は段落②と食いちがう。"], ["「そこで」のあとに書かれている工夫は？", "外国の人にもわかるように絵記号を使う", ["地図記号をすべてなくす", "地図を大きくする", "学校の記号を変える"], "「約束を知らないと読めない」という問題への工夫。"], ["筆者の考えに合うものは？", "地図は使う人のことを考えて工夫されている", ["地図記号はむずかしいので不要だ", "外国の地図のほうがすぐれている", "観光客は地図を使わない"], "段落③の最初の文が筆者のまとめ。"], ["「だれが見てもわかる」に近い意味の言葉は？", "一目でわかる", ["目が高い", "目を丸くする", "目がない"], "「一目でわかる」＝ちょっと見ただけでわかる。「目が高い」はよいものを見分ける力がある。"]]},
+  {"t": "緑のダム", "x": "①森は「緑のダム」とよばれることがある。森の土は、落ち葉がくさってできた、すき間の多いやわらかい土である。雨がふると、水はこの土にしみこみ、ゆっくりと地下を流れていく。\n②もし森がなかったら、雨水は地面の上を一気に流れ、川の水が急に増えてしまう。（　Ａ　）、晴れの日が続くと、川の水はすぐに少なくなってしまうだろう。\n③森は、たくわえた水を少しずつ川に送り出すことで、洪水を防ぎ、川の水量を安定させている。森を守ることは、私たちの暮らしを守ることにつながっているのだ。", "q": [["（　Ａ　）に入る言葉は？", "反対に", ["たとえば", "つまり", "なぜなら"], "雨の日に「増える」と、晴れの日に「少なくなる」を対比している。"], ["森が「緑のダム」とよばれる理由は？", "水をたくわえて、少しずつ川に送り出すから", ["森の中に本物のダムがあるから", "木が雨水をすべて吸ってしまうから", "森が緑色のかべのように見えるから"], "段落①と③で、水をたくわえて送り出すはたらきを説明している。"], ["段落②の書き方の特ちょうは？", "森がない場合を仮に考えて、森のはたらきをわかりやすくしている", ["筆者の体験を述べている", "筆者の結論を述べている", "反対の意見を紹介している"], "「もし〜なかったら」は仮定。ない場合と比べることで役割がはっきりする。"], ["筆者の考えに合うものは？", "森を守ることは、私たちの暮らしを守ることにつながる", ["森がないほうが川の水は安定する", "落ち葉はすぐに片づけるべきだ", "ダムがあれば森は必要ない"], "最後の一文が筆者の主張。"]]},
+  {"t": "道具と人間", "x": "①人間は昔から道具を作り、使ってきた。石をけずってナイフにし、木の枝で火をおこした。道具のおかげで、人間は自分の体だけではできないことができるようになった。\n②現代では、道具はさらに進化している。計算機は一瞬でむずかしい計算をし、地図アプリは行き方を教えてくれる。便利になったことはまちがいない。\n③けれども、道具にたよりすぎると、自分で考えたり工夫したりする力が弱まるおそれもある。道具はあくまで人間の力を助けるものであり、使う人間が主人であることを忘れてはならない。", "q": [["「けれども」の前と後の内容の関係は？", "前は道具の便利さ、後は道具にたよりすぎることへの心配", ["前も後も道具の便利さ", "前は昔の話、後は未来の話", "前は筆者の主張、後は具体例"], "逆接「けれども」のあとに筆者の言いたいことが来る。"], ["段落①②と段落③の関係は？", "①②で道具のよい点を述べ、③で注意点と筆者の主張を述べている", ["①が主張で、②③はその例", "③は①の言いかえ", "三つの段落はすべて同じ内容"], "よい点を認めたうえで、注意をうながす構成。"], ["「使う人間が主人である」とはどういう意味か？", "道具を使いこなすのは人間であり、道具に使われてはいけない", ["道具の持ち主は大人だけである", "人間は道具を作らないほうがよい", "道具は主人にしか使えない"], "「主人」は中心となって決める立場のたとえ。"], ["この文章の型は？", "尾括型", ["頭括型", "双括型", "結論のない型"], "結論（主張）が最後の段落にある。"]]},
+  {"t": "時間の感じ方", "x": "①楽しい時間はあっという間にすぎるのに、退屈な時間はなかなか終わらない。だれでもそんな経験があるだろう。時計の針は同じ速さで進んでいるのに、私たちが感じる時間の長さは同じではない。\n②一般に、何かに夢中になっているときは、時間を気にする回数が少ないので、時間が短く感じられるといわれる。反対に、待っているときのように何度も時計を見ると、時間は長く感じられる。\n③つまり、時間の長さは時計だけで決まるのではなく、私たちの心の状態によっても変わるのである。", "q": [["段落①で筆者が取り上げている疑問は？", "時計の時間は同じなのに、感じる時間の長さがちがうこと", ["時計がこわれていること", "退屈な時間をなくす方法", "楽しい遊びの種類"], "段落①の最後の文が話題を示している。"], ["待っているときに時間が長く感じられる理由は？", "何度も時計を見て、時間を気にするから", ["時計の針がおそく進むから", "楽しいことに夢中になっているから", "体がつかれているから"], "段落②の後半。夢中のときと反対の場合。"], ["段落③の「つまり」のはたらきは？", "前の内容をまとめて結論を述べる", ["前の内容の理由を述べる", "例をあげる", "話題を変える"], "段落①②をまとめて筆者の考えを述べている。"], ["「あっという間」と似た意味の言葉は？", "またたく間", ["長い間", "合間", "すき間"], "「またたく間」はまばたきするほどの短い時間。"]]},
+  {"t": "だしとうま味", "x": "①和食の味の土台になっているのが「だし」である。こんぶやかつお節を煮出してとるだしには、「うま味」とよばれる味がふくまれている。\n②うま味は、あまい・塩からい・すっぱい・苦いに続く、五つ目の基本の味として知られている。だしのうま味をきかせると、塩を少なくしてもおいしく感じられる。\n③このため、だしを使った料理は、塩分をとりすぎないという点でも体にやさしい。和食が世界から注目されている理由の一つは、ここにあるといえるだろう。", "q": [["この文章の話題は？", "和食のだしとうま味", ["世界の料理の歴史", "塩の作り方", "かつお漁のようす"], "最初の段落で「だし」と「うま味」を話題として示している。"], ["うま味について正しいものは？", "五つ目の基本の味として知られている", ["あまさの一種である", "こんぶだけにふくまれている", "塩を多くしないと感じられない"], "段落②の最初の文。"], ["「このため」が指す内容は？", "うま味をきかせると、塩を少なくしてもおいしく感じられること", ["和食が世界で人気があること", "かつお節がかたいこと", "だしをとるのに時間がかかること"], "直前の文が「体にやさしい」理由になっている。"], ["「ここ」が指すものは？", "だしを使った料理が、塩分をとりすぎず体にやさしいこと", ["日本という国", "こんぶがとれる場所", "台所"], "「ここに（理由が）ある」の「ここ」は直前の内容。"]]},
+  {"t": "失敗から学ぶ", "x": "①失敗は、できればしたくないものだ。しかし、失敗には大切な意味がある。発明家の多くは、何度も失敗をくり返しながら、新しいものを生み出してきた。\n②失敗すると、なぜうまくいかなかったのかを考えることになる。原因を探し、やり方を変えてもう一度ためす。この「考えて、ためす」のくり返しこそが、人を成長させるのである。\n③もちろん、同じ失敗を何度もくり返すだけでは意味がない。大事なのは、失敗から何を学ぶかである。失敗をおそれずに挑戦し、そこから学ぶ姿勢を持ちたい。", "q": [["段落①の「しかし」のあとに書かれた筆者の考えは？", "失敗には大切な意味がある", ["失敗はしないほうがよい", "発明家は失敗しない", "失敗は運が悪いだけだ"], "逆接のあとに筆者の言いたいことが来ている。"], ["筆者が「人を成長させる」と考えているものは？", "原因を考え、やり方を変えてためすくり返し", ["一度で成功すること", "同じ方法をくり返すこと", "失敗をかくすこと"], "「こそ」は強調。段落②の最後の文。"], ["段落③の「もちろん」のはたらきは？", "予想される反論を認めたうえで、主張をよりたしかにする", ["新しい話題を始める", "具体例をあげる", "前の主張を取り消す"], "「もちろん〜。大事なのは〜」と、反論に答えながら主張を強めている。"], ["この文章の型は？", "双括型", ["頭括型", "尾括型", "結論のない型"], "段落①と段落③の両方に筆者の主張がある。"]]},
+  {"t": "方言のゆたかさ", "x": "①日本には、地域によってさまざまな方言がある。同じ「ありがとう」でも、地方によって言い方がちがう。\n②テレビやインターネットが広まり、全国どこでも共通語を耳にするようになった。そのため、若い人の中には方言を使わなくなった人も多い。\n③けれども、方言には共通語では表しきれない細かな気持ちや、その土地の暮らしが息づいている。方言は、地域の文化そのものだといえる。共通語の便利さを生かしながら、方言も大切に残していきたい。", "q": [["方言を使わない若い人が増えた理由は？", "テレビやインターネットで、どこでも共通語を耳にするようになったから", ["方言はむずかしすぎるから", "若い人の数が減ったから", "「ありがとう」の言い方が地方でちがうから"], "「そのため」の前の文が理由。"], ["「息づいている」の意味は？", "生き生きと残っている", ["息がくるしそうである", "ため息をついている", "すっかり消えてしまった"], "「息づく」＝生きて活動している。"], ["筆者の考えに合うものは？", "共通語も方言も、それぞれ大切にしたい", ["方言をやめて共通語にそろえるべきだ", "共通語は不便なので使わないほうがよい", "方言は若い人だけが使えばよい"], "最後の一文。共通語の便利さも認めている。"], ["段落②と段落③の関係は？", "②で方言が使われなくなった現状を述べ、③で方言の価値と筆者の考えを述べている", ["②と③は同じ内容をくり返している", "③は②の具体例である", "②が結論で、③はその理由である"], "「けれども」で現状から筆者の主張へと転じている。"]]},
+];
+const BANK_DATA = [];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "setsumeidokkai_best";
+const QUIZ_KEY = "rv_setsumeidokkai";
+const Q_OPTIONS = [1, 2, 3, 5];
+const BTN = "linear-gradient(135deg,#0d9488,#134e4a)";
+const BANK = BANK_DATA;
+
+function pickProblems(total) {
+  const shuffled = shuffle(BANK);
+  const result=[]; const used=new Set();
+  while(result.length<total){
+    const idx=Math.floor(Math.random()*shuffled.length);
+    if(!used.has(idx)||shuffled.length<total){used.add(idx);result.push({...shuffled[idx]});}
+  }
+  return result;
+}
+function buildProblem([q,ans,wrongs,exp],p){
+  const opts=shuffle([ans,...wrongs.slice(0,3)]);
+  return {question:q,options:opts,answer:opts.indexOf(ans),explanation:`【正解】${ans}
+${exp}`,passage:p.x,ptitle:p.t,_key:p.t+"｜"+q};
+}
+
+function SelectAnswer({problem,checked,userAnswer,onAnswer}){
+  return(<div className="select-grid">{problem.options.map((opt,i)=>{
+    let cls="select-btn";
+    if(checked){if(i===problem.answer)cls+=" show-correct";else if(i===userAnswer)cls+=" wrong";}
+    return(<button key={i} className={cls} onClick={()=>!checked&&onAnswer(i)}>
+      <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>{opt}
+    </button>);
+  })}</div>);
+}
+
+function App(){
+  const [mode,setMode]=useState("setup");
+  const [reviewBank,setReviewBank]=useState([]);
+  const [totalQ,setTotalQ]=useState(2);
+  const [problems,setProblems]=useState([]);
+  const [current,setCurrent]=useState(0);
+  const [score,setScore]=useState(0);
+  const [streak,setStreak]=useState(0);
+  const [best,setBest]=useState(0);
+  const [checked,setChecked]=useState(false);
+  const [userAnswer,setUserAnswer]=useState(null);
+  const [celeb,setCeleb]=useState(false);
+  const [isCorrect,setIsCorrect]=useState(false);
+
+  useEffect(()=>{
+    try{const s=localStorage.getItem("setsumeidokkai_best");if(s)setBest(parseInt(s)||0);}catch(_){}
+    setReviewBank(JSON.parse(localStorage.getItem("rv_setsumeidokkai")||'[]'));
+  },[]);
+  const saveBest=v=>{try{localStorage.setItem("setsumeidokkai_best",String(v));}catch(_){}};
+
+  const startReview=()=>{
+    const bank=JSON.parse(localStorage.getItem("rv_setsumeidokkai")||'[]');
+    setReviewBank(bank);
+    if(bank.length===0){setMode("setup");return;}
+    const r=bank.map(p=>{const c=p.options[p.answer];const opts=shuffle([...p.options]);return{...p,options:opts,answer:opts.indexOf(c)};});
+    setProblems(r);setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("review");
+  };
+  const startQuiz=()=>{
+    const raw=shuffle(PASSAGES).slice(0,totalQ);
+    const ps=[];raw.forEach(p=>p.q.forEach(it=>ps.push(buildProblem(it,p))));
+    setProblems(ps);
+    setCurrent(0);setScore(0);setStreak(0);
+    setChecked(false);setUserAnswer(null);setCeleb(false);setMode("quiz");
+  };
+  const problem=problems[current]||null;
+  const handleAnswer=ans=>{
+    if(checked)return;
+    setUserAnswer(ans);setChecked(true);
+    const ok=ans===problem.answer;setIsCorrect(ok);
+    if(ok){
+      setScore(s=>s+1);const ns=streak+1;setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true);setTimeout(()=>setCeleb(false),1800);
+      try{const b=JSON.parse(localStorage.getItem("rv_setsumeidokkai")||'[]');const id=problem._key||problem.question;const i=b.findIndex(x=>x._id===id);if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem("rv_setsumeidokkai",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }else{
+      setStreak(0);
+      try{const b=JSON.parse(localStorage.getItem("rv_setsumeidokkai")||'[]');const id=problem._key||problem.question;if(!b.find(x=>x._id===id)){b.push({...problem,_id:id,ok:0});localStorage.setItem("rv_setsumeidokkai",JSON.stringify(b));}setReviewBank([...b]);}catch(_){}
+    }
+  };
+  const nextQuestion=()=>{
+    const _end=current+1>=problems.length;
+    if(_end&&mode==="review"){const b=JSON.parse(localStorage.getItem("rv_setsumeidokkai")||'[]');setReviewBank([...b]);if(b.length>0){startReview();}else{setMode("graduated");}return;}
+    if(_end){setMode("result");return;}
+    setCurrent(c=>c+1);setChecked(false);setUserAnswer(null);setCeleb(false);
+  };
+  const progress=problem?(current/problems.length)*100:0;
+
+  if(mode==="graduated")return(
+    <div className="setup-wrap" style={{background:"#f0fdfa"}}><div className="setup-card">
+      <div className="setup-emoji">🎓</div>
+      <h2 className="setup-title" style={{color:"#134e4a"}}> 復習バンク卒業！</h2>
+      <div style={{background:"#ccfbf1",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#134e4a",lineHeight:"1.8"}}>🌟 マスター達成！</div>
+      <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #134e4a"}} onClick={()=>setMode("setup")}>もどる</button>
+    </div></div>
+  );
+
+  if(mode==="setup")return(
+    <div className="setup-wrap" style={{background:"#f0fdfa"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/kokugo-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 国語トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🔍</div>
+        <h1 className="setup-title" style={{color:"#134e4a"}}>説明文読解クイズ</h1>
+        <p className="setup-sub">短い説明文を読んで、接続語・指示語・段落・要旨を答えよう！</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}} style={{width:"100%",padding:"14px 16px",borderRadius:"14px",cursor:reviewBank.length>0?"pointer":"default",border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",background:reviewBank.length>0?"#ccfbf1":"#f9fafb",display:"flex",alignItems:"center",justifyContent:"space-between",fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}><div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#0f766e":"#374151"}}>📚 復習モード</div>{reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>タップして今すぐ開始！</div>}</div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>{reviewBank.length>0?reviewBank.length+"問":"なし"}</span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>間違えた問題が溜まるとここで復習できます</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#ccfbf1",border:"1.5px solid #0d9488",color:"#134e4a"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">文章をいくつ解く？（1題＝4問）</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(<button key={n} className="qcount-btn" style={{border:totalQ===n?"2px solid #0d9488":"2px solid #dee2e6",background:totalQ===n?"#0d9488":"#f8f9fa",color:totalQ===n?"#fff":"#495057",boxShadow:totalQ===n?"0 3px 0 #134e4a":"none"}} onClick={()=>setTotalQ(n)}>{n}題</button>))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #134e4a"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if(mode==="result"){
+    const pct=Math.round((score/problems.length)*100);
+    return(<div className="setup-wrap" style={{background:"#f0fdfa"}}><div className="setup-card">
+      <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+      <h2 className="setup-title" style={{color:"#134e4a"}}> おわり！</h2>
+      <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#0d9488"}}>{score}</span> 問正解</p>
+      <div className="pct-bar-bg" style={{background:"#ccfbf1"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+      <p className="pct-text">{pct}%</p>
+      <div className="streak-result-row">
+        <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+        <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+      </div>
+      <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #134e4a"}} onClick={startQuiz}>もう一度</button>
+        <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+      </div>
+      {reviewBank.length>0&&<button className="start-btn" style={{background:"linear-gradient(135deg,#ef4444,#0d9488)",color:"#fff",boxShadow:"0 4px 0 #134e4a",marginTop:"8px",width:"100%"}} onClick={startReview}>続けて復習する 📚 ({reviewBank.length}問)</button>}
+    </div></div>);
+  }
+
+  if(!problem)return null;
+  return(
+    <div className="rika-root">
+      {celeb&&(<div className="celeb-overlay"><div className="celeb-box">
+        <div className="celeb-emoji">🎉</div>
+        <div className="celeb-text" style={{color:"#134e4a"}} >せいかい！</div>
+        <div className="celeb-stars">{randomStars(5)}</div>
+        {streak>=3&&<div className="celeb-streak" style={{background:"#0d9488"}} >🔥 {streak}れんぞく！</div>}
+        {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+      </div></div>)}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg"><div className="progress-fill" style={{background:"#0d9488",width:`${progress}%`}}/></div>
+      {problem.passage&&(<div style={{background:"#fff",borderRadius:"14px",padding:"12px 14px",boxShadow:"0 2px 8px rgba(0,0,0,0.07)",borderLeft:"5px solid #0d9488",maxHeight:"45vh",overflowY:"auto"}}>
+        <div style={{fontWeight:"900",fontSize:"13px",color:"#134e4a",marginBottom:"6px"}}>📄 {problem.ptitle}</div>
+        {problem.passage.split("\n").map((line,i)=><p key={i} style={{margin:"0 0 6px",fontSize:"14px",lineHeight:"1.9",textIndent:"1em"}}>{line}</p>)}
+      </div>)}
+      <div className="problem-card" style={{borderTop:`5px solid #0d9488`}}>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(<>
+        <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>{isCorrect?"⭕ 正解！":"❌ 不正解"}</div>
+        <div className="explanation-card">
+          <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+          {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+        </div>
+        <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #134e4a"}} onClick={nextQuestion}>{current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}</button>
+      </>)}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
